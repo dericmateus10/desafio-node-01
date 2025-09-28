@@ -1,0 +1,355 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Tasks API - Desafio Node.js",
+    "description": "API para gerenciamento de tarefas com funcionalidade de importação via CSV",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3333",
+      "description": "Servidor de desenvolvimento"
+    }
+  ],
+  "paths": {
+    "/tasks": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "Listar Tarefas",
+        "description": "Lista todas as tarefas ou filtra por título/descrição",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Termo para buscar no título ou descrição"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de tarefas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "550e8400-e29b-41d4-a716-446655440000",
+                    "title": "Estudar Node.js",
+                    "description": "Aprender os fundamentos do Node.js",
+                    "created_at": "2024-01-15T10:30:00.000Z",
+                    "updated_at": "2024-01-15T10:30:00.000Z",
+                    "completed_at": null
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Tasks"],
+        "summary": "Criar Tarefa",
+        "description": "Cria uma nova tarefa",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskRequest"
+              },
+              "example": {
+                "title": "Nova Tarefa",
+                "description": "Descrição da nova tarefa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tarefa criada com sucesso"
+          },
+          "400": {
+            "description": "Dados inválidos"
+          }
+        }
+      }
+    },
+    "/tasks/{id}": {
+      "put": {
+        "tags": ["Tasks"],
+        "summary": "Atualizar Tarefa",
+        "description": "Atualiza uma tarefa existente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID da tarefa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskRequest"
+              },
+              "example": {
+                "title": "Tarefa Atualizada",
+                "description": "Nova descrição da tarefa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Tarefa atualizada com sucesso"
+          },
+          "404": {
+            "description": "Tarefa não encontrada"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Tasks"],
+        "summary": "Deletar Tarefa",
+        "description": "Remove uma tarefa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID da tarefa"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tarefa removida com sucesso"
+          },
+          "404": {
+            "description": "Tarefa não encontrada"
+          }
+        }
+      }
+    },
+    "/tasks/{id}/complete": {
+      "patch": {
+        "tags": ["Tasks"],
+        "summary": "Marcar/Desmarcar Tarefa como Completa",
+        "description": "Alterna o status de completude da tarefa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID da tarefa"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Status da tarefa alterado com sucesso"
+          },
+          "404": {
+            "description": "Tarefa não encontrada"
+          }
+        }
+      }
+    },
+    "/tasks/batch": {
+      "post": {
+        "tags": ["Import"],
+        "summary": "Importar Tarefas via CSV",
+        "description": "Importa múltiplas tarefas através de um arquivo CSV com formato: title,description",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Arquivo CSV com formato: title,description"
+                  }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tarefas importadas com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                },
+                "example": {
+                  "message": "5 tasks imported successfully",
+                  "tasks": 5
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Arquivo CSV inválido ou sem tarefas válidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "no_file": {
+                    "summary": "Arquivo não enviado",
+                    "value": {
+                      "error": "CSV file is required"
+                    }
+                  },
+                  "no_tasks": {
+                    "summary": "Nenhuma tarefa válida",
+                    "value": {
+                      "error": "No valid tasks found in CSV"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID único da tarefa"
+          },
+          "title": {
+            "type": "string",
+            "description": "Título da tarefa"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição da tarefa"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Data de criação"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Data da última atualização"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Data de conclusão (null se não concluída)"
+          }
+        },
+        "required": ["id", "title", "description", "created_at", "updated_at", "completed_at"]
+      },
+      "CreateTaskRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Título da tarefa"
+          },
+          "description": {
+            "type": "string",
+            "description": "Descrição da tarefa"
+          }
+        },
+        "required": ["title", "description"]
+      },
+      "UpdateTaskRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Novo título da tarefa"
+          },
+          "description": {
+            "type": "string",
+            "description": "Nova descrição da tarefa"
+          }
+        },
+        "required": ["title", "description"]
+      },
+      "ImportResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Mensagem de sucesso"
+          },
+          "tasks": {
+            "type": "integer",
+            "description": "Número de tarefas importadas"
+          }
+        },
+        "required": ["message", "tasks"]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Mensagem de erro"
+          }
+        },
+        "required": ["error"]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Tasks",
+      "description": "Operações CRUD de tarefas"
+    },
+    {
+      "name": "Import",
+      "description": "Importação de tarefas via CSV"
+    }
+  ]
+}
